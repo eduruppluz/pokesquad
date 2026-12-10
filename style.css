@@ -1,7 +1,7 @@
 :root {
   --bg: #0b0d1a;
-  --panel: rgba(255, 255, 255, 0.05);
-  --border: rgba(255, 255, 255, 0.1);
+  --panel: rgba(12, 18, 46, 0.80);
+  --border: rgba(255, 255, 255, 0.14);
   --text: #eef0ff;
   --muted: #8a8fb3;
   --accent: #ff3e6c;
@@ -283,3 +283,21 @@ button, input, select { font-family: inherit; }
   .mv-row { grid-template-columns: 1fr 70px 30px 40px; }
   .mv-row > span:nth-child(n+5) { display: none; }
 }
+
+/* fundo temático */
+.bg-orbs { display: none; }
+.bg-scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.drift-a { animation: driftA 40s linear infinite; }
+.drift-b { animation: driftB 40s linear infinite; }
+@keyframes driftA { to { transform: translate(-200px, -100px); } }
+@keyframes driftB { to { transform: translate(256px, 128px); } }
+.ball-spin { animation: ballSpin 50s linear infinite; transform-box: view-box; }
+@keyframes ballSpin { to { transform: rotate(360deg); } }
+.ball-core { animation: core 4s ease-in-out infinite; }
+@keyframes core { 50% { opacity: .55; } }
+.band-shine { animation: shine 7s ease-in-out infinite; }
+@keyframes shine { 0% { transform: translateX(0); } 100% { transform: translateX(2600px); } }
+.logo { text-shadow: 0 2px 10px rgba(0, 40, 90, .45); }
+.btn.ghost { background: rgba(12, 18, 46, .7); }
+.panel { box-shadow: 0 12px 40px rgba(0, 30, 80, .35); }
+@media (prefers-reduced-motion: reduce) { .bg-scene * { animation: none !important; } }
