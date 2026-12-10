@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PokéSquad — Montador de Times</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orbs"><span></span><span></span><span></span></div>
+
+  <header class="topbar">
+    <div class="logo"><span class="ball"></span> Poké<b>Squad</b></div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnPresets">⭐ Times famosos</button>
+      <button class="btn ghost" id="btnExport">⬇ Exportar</button>
+      <label class="btn ghost">⬆ Importar<input type="file" id="importFile" accept=".json" hidden /></label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Times salvos -->
+    <aside class="panel teams-panel">
+      <div class="panel-head">
+        <h2>Meus times</h2>
+        <button class="btn small" id="btnNewTeam">+ Novo</button>
+      </div>
+      <ul id="teamList" class="team-list"></ul>
+    </aside>
+
+    <!-- Editor -->
+    <section class="panel editor" id="editor"></section>
+
+    <!-- Pokédex -->
+    <aside class="panel dex">
+      <div class="panel-head"><h2>Pokédex</h2><span id="dexCount" class="muted"></span></div>
+      <input id="search" class="input" placeholder="Buscar por nome ou nº..." />
+      <div id="genFilters" class="chips"></div>
+      <div id="dexGrid" class="dex-grid"><p class="muted">Carregando Pokédex...</p></div>
+    </aside>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="assets/dex-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
