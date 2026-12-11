@@ -301,3 +301,22 @@ button, input, select { font-family: inherit; }
 .btn.ghost { background: rgba(12, 18, 46, .7); }
 .panel { box-shadow: 0 12px 40px rgba(0, 30, 80, .35); }
 @media (prefers-reduced-motion: reduce) { .bg-scene * { animation: none !important; } }
+
+/* tera */
+.tera-badge {
+  margin-top: 6px; font-size: .65rem; font-weight: 700; padding: 3px 9px; border-radius: 20px; cursor: pointer;
+  border: 1px dashed var(--tc); color: var(--muted); transition: .15s;
+}
+.tera-badge:hover { color: #fff; }
+.tera-badge.active { color: #fff; border-style: solid; background: color-mix(in srgb, var(--tc) 45%, transparent); box-shadow: 0 0 12px var(--tc); }
+.slot.tera { border-color: var(--tc); box-shadow: 0 0 18px color-mix(in srgb, var(--tc) 60%, transparent), inset 0 0 30px color-mix(in srgb, var(--tc) 25%, transparent); }
+.slot.tera::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255,255,255,.35) 45%, transparent 60%) 0 0 / 250% 100%,
+    conic-gradient(from 45deg at 50% 35%, transparent 0 20%, color-mix(in srgb, var(--tc) 40%, transparent) 25%, transparent 30% 45%, color-mix(in srgb, var(--tc) 40%, transparent) 50%, transparent 55% 70%, color-mix(in srgb, var(--tc) 40%, transparent) 75%, transparent 80%);
+  animation: teraShine 3s linear infinite;
+}
+@keyframes teraShine { to { background-position: -250% 0, 0 0; } }
+.slot.tera .art { filter: drop-shadow(0 0 14px var(--tc)) drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
+.slot.tera-burst .art { animation: megaflash .7s ease-out; }

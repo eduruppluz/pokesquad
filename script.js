@@ -50,7 +50,7 @@ const TYPE_PT = {
    Pra adicionar: inclua "arquivo:Nome" na categoria. Lista de sprites:
    https://play.pokemonshowdown.com/sprites/trainers/ */
 const TRAINER_GROUPS = [
-  ["Anime", "ash:Ash (Kanto),ash-johto:Ash (Johto),ash-hoenn:Ash (Hoenn),ash-sinnoh:Ash (Sinnoh),ash-unova:Ash (Unova),ash-kalos:Ash (Kalos),ash-alola:Ash (Alola),ash-capbreaker:Ash (Jornadas),misty:Misty,brock:Brock,jessie:Jessie,james:James,serena-anime:Serena (anime),clemont:Clemont,bonnie:Bonnie,iris-anime:Iris (anime),cilan:Cilan,goh:Goh,chloe:Chloe,liko:Liko,roy:Roy,friede:Friede,nurse:Enfermeira Joy,officerjenny:Oficial Jenny"],
+  ["Anime", "ash:Ash (Kanto),ash-johto:Ash (Johto),ash-hoenn:Ash (Hoenn),ash-sinnoh:Ash (Sinnoh),ash-unova:Ash (Unova),ash-kalos:Ash (Kalos),ash-alola:Ash (Alola),ash-capbreaker:Ash (Jornadas),ash-orange:Ash (Ilhas Laranja),ash-battlefrontier:Ash (Batalha da Fronteira),ash-masters:Ash (Masters),ash-journeys:Ash (Jornadas 2),ash-paldea:Ash (Paldea),ash-champion:Ash (Campeão Mundial),ash-kid:Ash (criança),misty:Misty,brock:Brock,jessie:Jessie,james:James,serena-anime:Serena (anime),clemont:Clemont,bonnie:Bonnie,iris-anime:Iris (anime),cilan:Cilan,goh:Goh,chloe:Chloe,liko:Liko,roy:Roy,friede:Friede,nurse:Enfermeira Joy,officerjenny:Oficial Jenny"],
   ["Protagonistas", "red:Red,leaf:Leaf,ethan:Ethan,lyra:Lyra,kris:Kris,brendan:Brendan,may:May,lucas:Lucas,dawn:Dawn,hilbert:Hilbert,hilda:Hilda,nate:Nate,rosa:Rosa,calem:Calem,serena:Serena,elio:Elio,selene:Selene,victor:Victor,gloria:Gloria,florian:Florian,juliana:Juliana,rei:Rei,akari:Akari"],
   ["Rivais", "blue:Blue / Gary,silver:Silver,wally:Wally,barry:Barry,cheren:Cheren,bianca:Bianca,hugh:Hugh,shauna:Shauna,tierno:Tierno,trevor:Trevor,hau:Hau,gladion:Gladion,lillie:Lillie,hop:Hop,bede:Bede,marnie:Marnie,nemona:Nemona,arven:Arven,penny:Penny,kieran:Kieran,carmine:Carmine"],
   ["Líderes", "brock:Brock,misty:Misty,ltsurge:Lt. Surge,erika:Erika,koga:Koga,janine:Janine,sabrina:Sabrina,blaine:Blaine,giovanni:Giovanni,falkner:Falkner,bugsy:Bugsy,whitney:Whitney,morty:Morty,chuck:Chuck,jasmine:Jasmine,pryce:Pryce,clair:Clair,roxanne:Roxanne,brawly:Brawly,wattson:Wattson,flannery:Flannery,norman:Norman,winona:Winona,tate:Tate,liza:Liza,juan:Juan,roark:Roark,gardenia:Gardenia,maylene:Maylene,crasherwake:Crasher Wake,fantina:Fantina,byron:Byron,candice:Candice,volkner:Volkner,cilan:Cilan,chili:Chili,cress:Cress,lenora:Lenora,burgh:Burgh,elesa:Elesa,clay:Clay,skyla:Skyla,brycen:Brycen,drayden:Drayden,roxie:Roxie,marlon:Marlon,viola:Viola,grant:Grant,korrina:Korrina,ramos:Ramos,clemont:Clemont,valerie:Valerie,olympia:Olympia,wulfric:Wulfric,hala:Hala (Kahuna),olivia:Olivia (Kahuna),nanu:Nanu (Kahuna),hapu:Hapu (Kahuna),milo:Milo,nessa:Nessa,kabu:Kabu,bea:Bea,allister:Allister,opal:Opal,gordie:Gordie,melony:Melony,piers:Piers,raihan:Raihan,katy:Katy,brassius:Brassius,iono:Iono,kofu:Kofu,larry:Larry,ryme:Ryme,tulip:Tulip,grusha:Grusha"],
@@ -82,7 +82,10 @@ const PRESETS = [
 ];
 
 /* ---------- Formas ---------- */
-const FORM_KIND = { mega: "MEGA", gmax: "GIGANTAMAX", primal: "PRIMAL", special: "FORMA ESPECIAL" };
+const FORM_KIND = { mega: "MEGA", gmax: "GIGANTAMAX", primal: "PRIMAL", special: "FORMA ESPECIAL", form: "FORMA" };
+const TERA_TYPES = [...Object.keys(TYPE_COLORS), "stellar"];
+const teraColor = (t) => t === "stellar" ? "#9ee7ff" : TYPE_COLORS[t];
+const teraName = (t) => t === "stellar" ? "Estelar" : TYPE_PT[t];
 let FORMS = [];               // [{id, name, kind, base}]
 const formsOf = (baseId) => FORMS.filter((f) => f.base === baseId);
 const formById = (id) => FORMS.find((f) => f.id === id);
@@ -182,7 +185,7 @@ function newTeam(data = {}) {
 }
 
 function makeSlot(id, extra = {}) {
-  return { id, nick: "", shiny: false, alt: null, on: false, z: null, moves: [], ...extra };
+  return { id, nick: "", shiny: false, alt: null, on: false, z: null, tera: null, teraOn: false, moves: [], ...extra };
 }
 
 async function ensureTypes(id) {
@@ -252,11 +255,13 @@ function renderEditor() {
       </div>`;
     const sid = shownId(s);
     const form = s.alt ? formById(s.alt) : null;
-    const types = typeCache[sid] || [];
+    const baseTypes = typeCache[sid] || [];
+    const teraActive = s.tera && s.teraOn;
+    const types = teraActive && s.tera !== "stellar" ? [s.tera] : baseTypes;
     const c1 = TYPE_COLORS[types[0]] || "transparent";
     const c2 = TYPE_COLORS[types[1] || types[0]] || "transparent";
     return `
-      <div class="slot ${i === selectedSlot ? "selected" : ""}" data-i="${i}" style="--c1:${c1};--c2:${c2}">
+      <div class="slot ${i === selectedSlot ? "selected" : ""} ${teraActive ? "tera" : ""}" data-i="${i}" style="--c1:${teraActive ? teraColor(s.tera) : c1};--c2:${teraActive ? teraColor(s.tera) : c2};--tc:${s.tera ? teraColor(s.tera) : "transparent"}">
         <span class="num">0${i + 1}</span>
         <div class="tools">
           <button class="icon-btn ${s.alt || s.z ? "on-form" : ""}" title="Mega / Gigantamax / Cristal Z" data-act="forms">⚡</button>
@@ -273,6 +278,7 @@ function renderEditor() {
         <div class="slot-moves" data-act="moves" title="Ver / editar ataques">
           ${(s.moves || []).length ? s.moves.map((m) => moveChip(m, 'data-act="moves"')).join("") : `<span class="move-add" data-act="moves">⚔ Adicionar ataques</span>`}
         </div>
+        ${s.tera ? `<div class="tera-badge ${teraActive ? "active" : ""}" data-act="tera" title="Clique para ativar/desativar a Terastalização">💎 Tera ${teraName(s.tera)} ${teraActive ? "· ATIVO" : "· clique p/ ativar"}</div>` : ""}
         ${s.z ? `<div class="z-badge" style="--zc:${TYPE_COLORS[s.z]}">◆ Cristal Z · ${TYPE_PT[s.z]}</div>` : ""}
       </div>`;
   }).join("");
@@ -317,6 +323,7 @@ function renderEditor() {
       if (act === "shiny") { s.shiny = !s.shiny; save(); renderEditor(); renderTeamList(); return; }
       if (act === "remove") { team.slots[i] = null; selectedSlot = i; save(); renderEditor(); renderTeamList(); return; }
       if (act === "forms") { selectedSlot = i; openFormPicker(i); return; }
+      if (act === "tera") { s.teraOn = !s.teraOn; save(); renderEditor(); document.querySelector(`.slot[data-i="${i}"]`)?.classList.add("tera-burst"); return; }
       if (act === "moves" || e.target.closest("[data-act=moves]")) { selectedSlot = i; openMovePicker(i); return; }
       if (act === "nick") return;
       selectedSlot = i;
@@ -459,10 +466,16 @@ function openFormPicker(i) {
     </div>`;
   openModal(`
     <h3>⚡ Transformações — ${esc(cap(nameOf(s.id)))}</h3>
-    <p class="muted">Escolha a forma. No time, dê <b>2 cliques</b> no Pokémon para alternar entre normal e transformado.</p>
+    <p class="muted">Escolha a forma ou versão (regionais, Lycanroc Dusk/Night, Rotom etc.). No time, dê <b>2 cliques</b> no Pokémon para alternar entre normal e a forma escolhida.</p>
     ${forms.length
-      ? `<div class="trainer-grid">${opt(null, "Sem transformação", null, !s.alt)}${forms.map((f) => opt(f.id, prettyForm(f.name), f.kind, s.alt === f.id)).join("")}</div>`
-      : `<p class="muted" style="margin-top:12px">Esse Pokémon não tem Mega, Gigantamax ou forma especial.</p>`}
+      ? `<div class="trainer-grid">${opt(null, "Forma padrão", null, !s.alt)}${forms.map((f) => opt(f.id, prettyForm(f.name), f.kind, s.alt === f.id)).join("")}</div>`
+      : `<p class="muted" style="margin-top:12px">Esse Pokémon não tem outras formas ou transformações.</p>`}
+    <h3 style="margin-top:22px;font-size:1rem">💎 Tipo Tera</h3>
+    <p class="muted">A Terastalização muda o tipo do Pokémon para o Tipo Tera. No card, clique no selo 💎 para ativar/desativar.</p>
+    <div class="chips">
+      <button class="chip ${!s.tera ? "active" : ""}" data-tera="">Nenhum</button>
+      ${TERA_TYPES.map((t) => `<button class="chip ${s.tera === t ? "active" : ""}" data-tera="${t}" style="${s.tera === t ? `background:${teraColor(t)}` : `border-color:${teraColor(t)}`}">${teraName(t)}</button>`).join("")}
+    </div>
     <h3 style="margin-top:22px;font-size:1rem">◆ Cristal Z</h3>
     <p class="muted">Qualquer Pokémon pode segurar um Cristal Z do tipo do golpe.</p>
     <div class="chips">
@@ -474,6 +487,9 @@ function openFormPicker(i) {
     s.on = !!s.alt;
     save(); closeModal(); renderAll();
     if (s.alt) toast(`${prettyForm(formById(s.alt).name)} definido! 2 cliques para alternar.`);
+  });
+  document.querySelectorAll("#modalBody [data-tera]").forEach((b) => b.onclick = () => {
+    s.tera = b.dataset.tera || null; s.teraOn = !!s.tera; save(); closeModal(); renderAll();
   });
   document.querySelectorAll("#modalBody [data-z]").forEach((b) => b.onclick = () => {
     s.z = b.dataset.z || null; save(); closeModal(); renderAll();
@@ -638,6 +654,7 @@ $("#importFile").onchange = async (e) => {
           nick: String(s.nick || ""), shiny: !!s.shiny,
           alt: Number.isInteger(+s.alt) && s.alt ? +s.alt : null, on: !!s.on,
           z: TYPE_COLORS[s.z] ? s.z : null,
+          tera: TERA_TYPES.includes(s.tera) ? s.tera : null, teraOn: !!s.teraOn,
           moves: Array.isArray(s.moves) ? s.moves.map(Number).filter((m) => MOVES[m]).slice(0, 4) : [],
         }) : null;
       });
