@@ -7,7 +7,10 @@ const API = "https://pokeapi.co/api/v2";
 // CDN principal (jsDelivr) + reserva (GitHub raw)
 const SPR = "https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon";
 const SPR_ALT = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
-const TRAINER_URL = (n) => `https://play.pokemonshowdown.com/sprites/trainers/${n}.png`;
+// "local:nome" = sprite guardado no próprio site (assets/trainers-local.js)
+const TRAINER_URL = (n) => n.startsWith("local:")
+  ? (typeof LOCAL_TRAINERS !== "undefined" && LOCAL_TRAINERS[n.slice(6)]) || ""
+  : `https://play.pokemonshowdown.com/sprites/trainers/${n}.png`;
 const STORAGE = "pokesquad.v1";
 
 const img = {
@@ -50,8 +53,8 @@ const TYPE_PT = {
    Pra adicionar: inclua "arquivo:Nome" na categoria. Lista de sprites:
    https://play.pokemonshowdown.com/sprites/trainers/ */
 const TRAINER_GROUPS = [
-  ["Anime", "ash:Ash (Kanto),ash-johto:Ash (Johto),ash-hoenn:Ash (Hoenn),ash-sinnoh:Ash (Sinnoh),ash-unova:Ash (Unova),ash-kalos:Ash (Kalos),ash-alola:Ash (Alola),ash-capbreaker:Ash (Jornadas),ash-capbackward:Ash (boné pra trás),ash-orange:Ash (Ilhas Laranja),ash-battlefrontier:Ash (Batalha da Fronteira),ash-masters:Ash (Masters),ash-journeys:Ash (Jornadas 2),ash-paldea:Ash (Paldea),ash-champion:Ash (Campeão Mundial),ash-kid:Ash (criança),misty:Misty,brock:Brock,ritchie:Ritchie,paul:Paul,alain:Alain,tobias:Tobias,tracey:Tracey,max:Max,trip:Trip,sawyer:Sawyer,jessie:Jessie,james:James,serena-anime:Serena (anime),clemont:Clemont,bonnie:Bonnie,iris-anime:Iris (anime),cilan:Cilan,goh:Goh,chloe:Chloe,liko:Liko,roy:Roy,friede:Friede,nurse:Enfermeira Joy,officerjenny:Oficial Jenny"],
-  ["Protagonistas", "red:Red,leaf:Leaf,ethan:Ethan,lyra:Lyra,kris:Kris,brendan:Brendan,may:May,lucas:Lucas,dawn:Dawn,hilbert:Hilbert,hilda:Hilda,nate:Nate,rosa:Rosa,calem:Calem,serena:Serena,elio:Elio,selene:Selene,victor:Victor,gloria:Gloria,florian:Florian,juliana:Juliana,rei:Rei,akari:Akari"],
+  ["Anime", "ash:Ash (Kanto),ash-johto:Ash (Johto),ash-hoenn:Ash (Hoenn),ash-sinnoh:Ash (Sinnoh),ash-unova:Ash (Unova),ash-kalos:Ash (Kalos),ash-alola:Ash (Alola),ash-capbreaker:Ash (Jornadas),ash-capbackward:Ash (boné pra trás),ash-orange:Ash (Ilhas Laranja),ash-battlefrontier:Ash (Batalha da Fronteira),ash-masters:Ash (Masters),ash-journeys:Ash (Jornadas 2),ash-paldea:Ash (Paldea),ash-champion:Ash (Campeão Mundial),ash-kid:Ash (criança),misty:Misty,brock:Brock,@ritchie:Ritchie,@paul:Paul,@alain:Alain,@mondo:Mondo,tobias:Tobias,tracey:Tracey,max:Max,trip:Trip,sawyer:Sawyer,jessie:Jessie,james:James,serena-anime:Serena (anime),clemont:Clemont,bonnie:Bonnie,iris-anime:Iris (anime),cilan:Cilan,goh:Goh,chloe:Chloe,liko:Liko,roy:Roy,friede:Friede,nurse:Enfermeira Joy,officerjenny:Oficial Jenny"],
+  ["Protagonistas", "red:Red,leaf:Leaf,@leaf-frlg:Leaf (FireRed/LeafGreen),ethan:Ethan,lyra:Lyra,kris:Kris,brendan:Brendan,may:May,lucas:Lucas,dawn:Dawn,hilbert:Hilbert,hilda:Hilda,nate:Nate,rosa:Rosa,calem:Calem,serena:Serena,elio:Elio,selene:Selene,victor:Victor,gloria:Gloria,florian:Florian,juliana:Juliana,rei:Rei,akari:Akari"],
   ["Rivais", "blue:Blue / Gary,silver:Silver,wally:Wally,barry:Barry,cheren:Cheren,bianca:Bianca,hugh:Hugh,shauna:Shauna,tierno:Tierno,trevor:Trevor,hau:Hau,gladion:Gladion,lillie:Lillie,hop:Hop,bede:Bede,marnie:Marnie,nemona:Nemona,arven:Arven,penny:Penny,kieran:Kieran,carmine:Carmine"],
   ["Líderes", "brock:Brock,misty:Misty,ltsurge:Lt. Surge,erika:Erika,koga:Koga,janine:Janine,sabrina:Sabrina,blaine:Blaine,giovanni:Giovanni,falkner:Falkner,bugsy:Bugsy,whitney:Whitney,morty:Morty,chuck:Chuck,jasmine:Jasmine,pryce:Pryce,clair:Clair,roxanne:Roxanne,brawly:Brawly,wattson:Wattson,flannery:Flannery,norman:Norman,winona:Winona,tate:Tate,liza:Liza,juan:Juan,roark:Roark,gardenia:Gardenia,maylene:Maylene,crasherwake:Crasher Wake,fantina:Fantina,byron:Byron,candice:Candice,volkner:Volkner,cilan:Cilan,chili:Chili,cress:Cress,lenora:Lenora,burgh:Burgh,elesa:Elesa,clay:Clay,skyla:Skyla,brycen:Brycen,drayden:Drayden,roxie:Roxie,marlon:Marlon,viola:Viola,grant:Grant,korrina:Korrina,ramos:Ramos,clemont:Clemont,valerie:Valerie,olympia:Olympia,wulfric:Wulfric,hala:Hala (Kahuna),olivia:Olivia (Kahuna),nanu:Nanu (Kahuna),hapu:Hapu (Kahuna),milo:Milo,nessa:Nessa,kabu:Kabu,bea:Bea,allister:Allister,opal:Opal,gordie:Gordie,melony:Melony,piers:Piers,raihan:Raihan,katy:Katy,brassius:Brassius,iono:Iono,kofu:Kofu,larry:Larry,ryme:Ryme,tulip:Tulip,grusha:Grusha"],
   ["Elite 4", "lorelei:Lorelei,bruno:Bruno,agatha:Agatha,lance:Lance,will:Will,koga:Koga,karen:Karen,sidney:Sidney,phoebe:Phoebe,glacia:Glacia,drake:Drake,aaron:Aaron,bertha:Bertha,flint:Flint,lucian:Lucian,shauntal:Shauntal,marshal:Marshal,grimsley:Grimsley,caitlin:Caitlin,malva:Malva,siebold:Siebold,wikstrom:Wikstrom,drasna:Drasna,molayne:Molayne,acerola:Acerola,kahili:Kahili,rika:Rika,poppy:Poppy,hassel:Hassel,crispin:Crispin,amarys:Amarys,lacey:Lacey,drayton:Drayton"],
@@ -60,7 +63,10 @@ const TRAINER_GROUPS = [
   ["Outros", "oak:Prof. Carvalho,elm:Prof. Elm,birch:Prof. Birch,rowan:Prof. Rowan,juniper:Prof. Juniper,sycamore:Prof. Sycamore,kukui:Prof. Kukui,magnolia:Prof. Magnolia,sada:Prof. Sada,turo:Prof. Turo,mom:Mãe,bill:Bill,mrfuji:Sr. Fuji,looker:Looker,anabel:Anabel,palmer:Palmer,cyrus:Cyrus,emmet:Emmet,ingo:Ingo,sophocles:Sophocles,mallow:Mallow,lana:Lana,kiawe:Kiawe,mina:Mina,ilima:Ilima,sonia:Sonia,mustard:Mustard,peony:Peony,clavell:Clavell,jacq:Jacq,dendra:Dendra,dexio:Dexio,sina:Sina,zinnia:Zinnia,lusamine:Lusamine,cynthia:Cynthia"],
 ];
 const TRAINERS = TRAINER_GROUPS.flatMap(([src, list]) =>
-  list.split(",").map((x) => { const [file, label] = x.split(":"); return { file, label, src }; })
+  list.split(",").map((x) => {
+    const [file, label] = x.split(":");
+    return { file: file.startsWith("@") ? "local:" + file.slice(1) : file, label, src };
+  })
 );
 
 /* ---------- Times famosos (pokémon por nº da Pokédex) ---------- */
