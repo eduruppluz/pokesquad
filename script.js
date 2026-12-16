@@ -50,7 +50,7 @@ const TYPE_PT = {
    Pra adicionar: inclua "arquivo:Nome" na categoria. Lista de sprites:
    https://play.pokemonshowdown.com/sprites/trainers/ */
 const TRAINER_GROUPS = [
-  ["Anime", "ash:Ash (Kanto),ash-johto:Ash (Johto),ash-hoenn:Ash (Hoenn),ash-sinnoh:Ash (Sinnoh),ash-unova:Ash (Unova),ash-kalos:Ash (Kalos),ash-alola:Ash (Alola),ash-capbreaker:Ash (Jornadas),ash-orange:Ash (Ilhas Laranja),ash-battlefrontier:Ash (Batalha da Fronteira),ash-masters:Ash (Masters),ash-journeys:Ash (Jornadas 2),ash-paldea:Ash (Paldea),ash-champion:Ash (Campeão Mundial),ash-kid:Ash (criança),misty:Misty,brock:Brock,jessie:Jessie,james:James,serena-anime:Serena (anime),clemont:Clemont,bonnie:Bonnie,iris-anime:Iris (anime),cilan:Cilan,goh:Goh,chloe:Chloe,liko:Liko,roy:Roy,friede:Friede,nurse:Enfermeira Joy,officerjenny:Oficial Jenny"],
+  ["Anime", "ash:Ash (Kanto),ash-johto:Ash (Johto),ash-hoenn:Ash (Hoenn),ash-sinnoh:Ash (Sinnoh),ash-unova:Ash (Unova),ash-kalos:Ash (Kalos),ash-alola:Ash (Alola),ash-capbreaker:Ash (Jornadas),ash-capbackward:Ash (boné pra trás),ash-orange:Ash (Ilhas Laranja),ash-battlefrontier:Ash (Batalha da Fronteira),ash-masters:Ash (Masters),ash-journeys:Ash (Jornadas 2),ash-paldea:Ash (Paldea),ash-champion:Ash (Campeão Mundial),ash-kid:Ash (criança),misty:Misty,brock:Brock,ritchie:Ritchie,paul:Paul,alain:Alain,tobias:Tobias,tracey:Tracey,max:Max,trip:Trip,sawyer:Sawyer,jessie:Jessie,james:James,serena-anime:Serena (anime),clemont:Clemont,bonnie:Bonnie,iris-anime:Iris (anime),cilan:Cilan,goh:Goh,chloe:Chloe,liko:Liko,roy:Roy,friede:Friede,nurse:Enfermeira Joy,officerjenny:Oficial Jenny"],
   ["Protagonistas", "red:Red,leaf:Leaf,ethan:Ethan,lyra:Lyra,kris:Kris,brendan:Brendan,may:May,lucas:Lucas,dawn:Dawn,hilbert:Hilbert,hilda:Hilda,nate:Nate,rosa:Rosa,calem:Calem,serena:Serena,elio:Elio,selene:Selene,victor:Victor,gloria:Gloria,florian:Florian,juliana:Juliana,rei:Rei,akari:Akari"],
   ["Rivais", "blue:Blue / Gary,silver:Silver,wally:Wally,barry:Barry,cheren:Cheren,bianca:Bianca,hugh:Hugh,shauna:Shauna,tierno:Tierno,trevor:Trevor,hau:Hau,gladion:Gladion,lillie:Lillie,hop:Hop,bede:Bede,marnie:Marnie,nemona:Nemona,arven:Arven,penny:Penny,kieran:Kieran,carmine:Carmine"],
   ["Líderes", "brock:Brock,misty:Misty,ltsurge:Lt. Surge,erika:Erika,koga:Koga,janine:Janine,sabrina:Sabrina,blaine:Blaine,giovanni:Giovanni,falkner:Falkner,bugsy:Bugsy,whitney:Whitney,morty:Morty,chuck:Chuck,jasmine:Jasmine,pryce:Pryce,clair:Clair,roxanne:Roxanne,brawly:Brawly,wattson:Wattson,flannery:Flannery,norman:Norman,winona:Winona,tate:Tate,liza:Liza,juan:Juan,roark:Roark,gardenia:Gardenia,maylene:Maylene,crasherwake:Crasher Wake,fantina:Fantina,byron:Byron,candice:Candice,volkner:Volkner,cilan:Cilan,chili:Chili,cress:Cress,lenora:Lenora,burgh:Burgh,elesa:Elesa,clay:Clay,skyla:Skyla,brycen:Brycen,drayden:Drayden,roxie:Roxie,marlon:Marlon,viola:Viola,grant:Grant,korrina:Korrina,ramos:Ramos,clemont:Clemont,valerie:Valerie,olympia:Olympia,wulfric:Wulfric,hala:Hala (Kahuna),olivia:Olivia (Kahuna),nanu:Nanu (Kahuna),hapu:Hapu (Kahuna),milo:Milo,nessa:Nessa,kabu:Kabu,bea:Bea,allister:Allister,opal:Opal,gordie:Gordie,melony:Melony,piers:Piers,raihan:Raihan,katy:Katy,brassius:Brassius,iono:Iono,kofu:Kofu,larry:Larry,ryme:Ryme,tulip:Tulip,grusha:Grusha"],
@@ -129,6 +129,13 @@ function moveChip(id, extra = "") {
 let dex = [];                 // [{id, name}]
 const typeCache = {};         // id -> ["fire", ...]
 let state = load() || { teams: [], activeId: null };
+state.folders ||= [];         // [{id, name, open}]
+state.customTrainers ||= [];  // treinadores personalizados salvos
+state.closedNoFolder ??= false;
+let view = "builder";         // "builder" | "library"
+let libSearch = "";
+const expanded = new Set();   // times abertos na página Meus Times
+const folderName = (id) => state.folders.find((f) => f.id === id)?.name || "Sem pasta";
 let selectedSlot = 0;
 let genFilter = 0;            // 0 = todas
 let searchTerm = "";
@@ -175,6 +182,7 @@ function newTeam(data = {}) {
     name: data.name || `Time ${state.teams.length + 1}`,
     trainer: data.trainer || null,
     slots: data.slots || Array(6).fill(null),
+    folderId: data.folderId || null,
   };
   state.teams.push(team);
   state.activeId = team.id;
@@ -214,20 +222,68 @@ function addPokemon(id) {
 }
 
 /* ---------- Render: lista de times ---------- */
-function renderTeamList() {
-  const ul = $("#teamList");
-  if (!state.teams.length) { ul.innerHTML = `<li class="muted">Nenhum time ainda.</li>`; return; }
-  ul.innerHTML = state.teams.map((t) => `
+function teamItemHTML(t) {
+  return `
     <li class="team-item ${t.id === state.activeId ? "active" : ""}" data-id="${t.id}">
-      ${t.trainer ? trainerImgHTML(t.trainer, "tr") : `<div class="avatar-fallback" style="width:36px;height:36px;font-size:.8rem;margin:0">?</div>`}
+      ${t.trainer ? trainerImgHTML(t.trainer, "tr") : `<div class="avatar-fallback">?</div>`}
       <div class="info">
         <div class="name">${esc(t.name)}</div>
         <div class="minis">${t.slots.filter(Boolean).map((s) => miniImg(shownId(s), s.shiny)).join("")}</div>
       </div>
-    </li>`).join("");
+    </li>`;
+}
+
+function renderTeamList() {
+  const ul = $("#teamList");
+  if (!state.teams.length) { ul.innerHTML = `<li class="muted">Nenhum time ainda.</li>`; return; }
+  const groups = [...state.folders.map((f) => ({ id: f.id, name: f.name, open: f.open !== false })),
+    { id: null, name: "Sem pasta", open: !state.closedNoFolder }];
+  ul.innerHTML = groups.map((g) => {
+    const teams = state.teams.filter((t) => (t.folderId || null) === g.id);
+    if (!teams.length && g.id === null) return "";
+    return `<li class="side-folder">
+      <div class="side-folder-head" data-fid="${g.id ?? ""}">${g.open ? "▾" : "▸"} 📁 ${esc(g.name)} <span class="muted">${teams.length}</span></div>
+      ${g.open ? `<ul class="side-folder-list">${teams.map(teamItemHTML).join("")}</ul>` : ""}
+    </li>`;
+  }).join("");
+  ul.querySelectorAll(".side-folder-head").forEach((h) => h.onclick = () => toggleFolder(h.dataset.fid || null));
   ul.querySelectorAll(".team-item").forEach((li) =>
     li.addEventListener("click", () => { state.activeId = li.dataset.id; selectedSlot = 0; save(); renderAll(); })
   );
+}
+
+function toggleFolder(fid) {
+  if (fid === null) state.closedNoFolder = !state.closedNoFolder;
+  else { const f = state.folders.find((x) => x.id === fid); if (f) f.open = f.open === false; }
+  save(); renderTeamList(); if (view === "library") renderLibrary();
+}
+
+function folderSelectHTML(team, cls = "") {
+  return `<select class="input folder-select ${cls}" data-team="${team.id}">
+    <option value="">📁 Sem pasta</option>
+    ${state.folders.map((f) => `<option value="${f.id}" ${team.folderId === f.id ? "selected" : ""}>📁 ${esc(f.name)}</option>`).join("")}
+    <option value="__new">＋ Nova pasta...</option>
+  </select>`;
+}
+function bindFolderSelects(root) {
+  root.querySelectorAll(".folder-select").forEach((sel) => {
+    sel.onclick = (e) => e.stopPropagation();
+    sel.onchange = () => {
+      const team = state.teams.find((t) => t.id === sel.dataset.team);
+      let fid = sel.value || null;
+      if (fid === "__new") { fid = createFolder(); if (!fid) { renderAll(); return; } }
+      team.folderId = fid;
+      save(); renderAll(); if (view === "library") renderLibrary();
+      toast(`Movido para "${folderName(fid)}"`);
+    };
+  });
+}
+function createFolder(name) {
+  name = name ?? prompt("Nome da pasta:", "Times de Kanto");
+  if (!name || !name.trim()) return null;
+  const f = { id: uid(), name: name.trim(), open: true };
+  state.folders.push(f); save();
+  return f.id;
 }
 
 /* ---------- Render: editor ---------- */
@@ -292,6 +348,7 @@ function renderEditor() {
       <div class="head-fields">
         <input class="team-name-input" id="teamName" maxlength="40" value="${esc(team.name)}" />
         <div class="head-btns">
+          ${folderSelectHTML(team, "small")}
           <button class="btn small ghost" id="btnDup">⧉ Duplicar</button>
           <button class="btn small ghost" id="btnExportOne">⬇ Exportar este time</button>
           <button class="btn small danger" id="btnDel">🗑 Excluir</button>
@@ -301,10 +358,11 @@ function renderEditor() {
     <div class="slots">${slotsHTML}</div>`;
 
   // eventos
+  bindFolderSelects(ed);
   $("#teamName").addEventListener("input", (e) => { team.name = e.target.value; save(); renderTeamList(); });
   $("#trainerCard").onclick = openTrainerPicker;
   $("#btnDup").onclick = () => {
-    newTeam({ name: team.name + " (cópia)", trainer: structuredClone(team.trainer), slots: structuredClone(team.slots) });
+    newTeam({ name: team.name + " (cópia)", trainer: structuredClone(team.trainer), slots: structuredClone(team.slots), folderId: team.folderId });
     toast("Time duplicado!");
   };
   $("#btnExportOne").onclick = () => download(`${slug(team.name)}.json`, { app: "pokesquad", teams: [team] });
@@ -398,20 +456,31 @@ function closeModal() { $("#modal").hidden = true; }
 function openTrainerPicker() {
   const team = activeTeam();
   const render = (filter = "", src = "Todos") => {
-    const list = TRAINERS.filter((t) =>
+    const mine = state.customTrainers.map((t, k) => ({ ...t, k }));
+    const list = [...mine, ...TRAINERS].filter((t) =>
       (src === "Todos" || t.src === src) && t.label.toLowerCase().includes(filter.toLowerCase()));
     const seen = new Set();
-    $("#trGrid").innerHTML = list.filter((t) => src !== "Todos" || !seen.has(t.file) && seen.add(t.file)).map((t) => `
-      <div class="trainer-opt" data-file="${t.file}" data-src="${t.src}">
-        <img src="${TRAINER_URL(t.file)}" alt="" loading="lazy" onerror="this.closest('.trainer-opt').remove()">
+    $("#trGrid").innerHTML = list.filter((t) => { const key = t.file || t.img; return src !== "Todos" || !seen.has(key) && seen.add(key); }).map((t) => `
+      <div class="trainer-opt" data-file="${esc(t.file || "")}" data-src="${t.src}" ${t.k != null ? `data-k="${t.k}"` : ""}>
+        ${t.k != null ? `<button class="opt-del" data-del="${t.k}" title="Remover dos meus treinadores">✕</button>` : ""}
+        <img src="${esc(trainerSrc(t))}" alt="" loading="lazy" onerror="this.closest('.trainer-opt').remove()">
         <span>${esc(t.label)}</span><span class="tag">${t.src}</span>
       </div>`).join("");
+    $("#trGrid").querySelectorAll("[data-del]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation(); state.customTrainers.splice(+b.dataset.del, 1); save();
+      render($("#trSearch").value, src);
+    });
     $("#trGrid").querySelectorAll(".trainer-opt").forEach((el) => el.onclick = () => {
+      if (el.dataset.k != null) { const c = state.customTrainers[+el.dataset.k]; team.trainer = { ...c }; save(); closeModal(); renderAll(); return; }
       const t = TRAINERS.find((x) => x.file === el.dataset.file && x.src === el.dataset.src);
       setTrainer({ ...t });
     });
   };
-  const setTrainer = (tr) => { team.trainer = tr; save(); closeModal(); renderAll(); toast(`Treinador: ${tr.label}`); };
+  const setTrainer = (tr) => {
+    if (tr.src === "Custom" && !state.customTrainers.some((c) => c.label === tr.label && (c.img || c.file) === (tr.img || tr.file)))
+      state.customTrainers.unshift({ ...tr, src: "Meus" });
+    team.trainer = tr; save(); closeModal(); renderAll(); toast(`Treinador: ${tr.label}`);
+  };
 
   openModal(`
     <h3>Escolha o treinador</h3>
@@ -419,10 +488,11 @@ function openTrainerPicker() {
     <div class="custom-row">
       <input class="input" id="trSearch" placeholder="Buscar treinador...">
       <button class="chip active" data-src="Todos">Todos</button>
+      ${state.customTrainers.length ? `<button class="chip" data-src="Meus">⭐ Meus</button>` : ""}
       ${TRAINER_GROUPS.map(([g]) => `<button class="chip" data-src="${g}">${g}</button>`).join("")}
     </div>
     <div class="trainer-grid" id="trGrid"></div>
-    <h3 style="margin-top:22px;font-size:1rem">Personalizado</h3>
+    <h3 style="margin-top:22px;font-size:1rem">Personalizado <span class="muted" style="font-weight:400">(fica salvo em "⭐ Meus" para usar em outros times)</span></h3>
     <div class="custom-row">
       <input class="input" id="trName" placeholder="Nome exibido (ex.: Eduardo)">
       <input class="input" id="trUrl" placeholder="URL de imagem ou nome do sprite Showdown (ex.: ash-paldea)">
@@ -634,7 +704,7 @@ function download(filename, data) {
 
 $("#btnExport").onclick = () => {
   if (!state.teams.length) return toast("Nenhum time para exportar.");
-  download(`pokesquad-times-${new Date().toISOString().slice(0, 10)}.json`, { app: "pokesquad", teams: state.teams });
+  download(`pokesquad-times-${new Date().toISOString().slice(0, 10)}.json`, { app: "pokesquad", folders: state.folders, teams: state.teams, customTrainers: state.customTrainers });
   toast(`${state.teams.length} time(s) exportado(s)!`);
 };
 
@@ -646,6 +716,16 @@ $("#importFile").onchange = async (e) => {
     const teams = Array.isArray(data) ? data : data.teams;
     if (!Array.isArray(teams)) throw new Error();
     let n = 0;
+    const fmap = {};
+    (Array.isArray(data.folders) ? data.folders : []).forEach((f) => {
+      const name = String(f.name || "Pasta");
+      let ex = state.folders.find((x) => x.name === name);
+      if (!ex) { ex = { id: uid(), name, open: true }; state.folders.push(ex); }
+      fmap[f.id] = ex.id;
+    });
+    (Array.isArray(data.customTrainers) ? data.customTrainers : []).forEach((c) => {
+      if (c && c.label && !state.customTrainers.some((x) => x.label === c.label)) state.customTrainers.push({ label: String(c.label), img: c.img, file: c.file, src: "Meus" });
+    });
     teams.forEach((t) => {
       if (!Array.isArray(t.slots)) return;
       const slots = Array.from({ length: 6 }, (_, i) => {
@@ -658,7 +738,7 @@ $("#importFile").onchange = async (e) => {
           moves: Array.isArray(s.moves) ? s.moves.map(Number).filter((m) => MOVES[m]).slice(0, 4) : [],
         }) : null;
       });
-      state.teams.push({ id: uid(), name: String(t.name || "Time importado"), trainer: t.trainer || null, slots });
+      state.teams.push({ id: uid(), name: String(t.name || "Time importado"), trainer: t.trainer || null, slots, folderId: fmap[t.folderId] || null });
       n++;
     });
     state.activeId = state.teams[state.teams.length - 1]?.id || null;
@@ -670,10 +750,134 @@ $("#importFile").onchange = async (e) => {
   e.target.value = "";
 };
 
+/* ---------- Página Meus Times ---------- */
+function setView(v) {
+  view = v;
+  $("#builderView").hidden = v !== "builder";
+  $("#library").hidden = v !== "library";
+  document.querySelectorAll(".view-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+  if (v === "library") renderLibrary(); else renderAll();
+  window.scrollTo({ top: 0 });
+}
+
+function teamDetailHTML(t) {
+  return `<div class="lib-detail">${t.slots.map((s) => {
+    if (!s) return `<div class="lib-mon empty">—</div>`;
+    const sid = shownId(s);
+    const form = s.on && s.alt ? formById(s.alt) : null;
+    const teraActive = s.tera && s.teraOn;
+    const types = teraActive && s.tera !== "stellar" ? [s.tera] : typeCache[sid] || [];
+    return `<div class="lib-mon ${teraActive ? "tera" : ""}" style="--tc:${s.tera ? teraColor(s.tera) : "transparent"};--c1:${TYPE_COLORS[types[0]] || "transparent"}">
+      ${s.shiny ? `<span class="lib-shiny">✨</span>` : ""}
+      ${artImg(sid, s.shiny, nameOf(s.id)).replace('class="art"', 'class="lib-art"')}
+      <b>${esc(s.nick || cap(nameOf(s.id)))}</b>
+      <small>${esc(form ? prettyForm(form.name) : cap(nameOf(s.id)))}</small>
+      <div class="types">${types.map((ty) => `<span class="type" style="background:${TYPE_COLORS[ty]}">${TYPE_PT[ty]}</span>`).join("")}</div>
+      ${form ? `<span class="tag">${FORM_KIND[form.kind]}</span>` : ""}
+      ${s.tera ? `<span class="tag">💎 Tera ${teraName(s.tera)}</span>` : ""}
+      ${s.z ? `<span class="tag">◆ Z ${TYPE_PT[s.z]}</span>` : ""}
+      ${(s.moves || []).length ? `<div class="lib-moves">${s.moves.map((m) => moveChip(m)).join("")}</div>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+}
+
+function libTeamHTML(t) {
+  const open = expanded.has(t.id);
+  return `<div class="lib-team ${open ? "open" : ""}" draggable="true" data-id="${t.id}">
+    <div class="lib-team-head" data-toggle="${t.id}">
+      <span class="drag" title="Arraste para outra pasta">⠿</span>
+      ${t.trainer ? trainerImgHTML(t.trainer, "tr") : `<div class="avatar-fallback">?</div>`}
+      <div class="info">
+        <div class="name">${esc(t.name)}</div>
+        <div class="minis">${t.slots.filter(Boolean).map((s) => miniImg(shownId(s), s.shiny)).join("")}</div>
+      </div>
+      <span class="chev">${open ? "▾" : "▸"}</span>
+    </div>
+    ${open ? `${teamDetailHTML(t)}
+      <div class="lib-actions">
+        ${folderSelectHTML(t, "small")}
+        <button class="btn small" data-edit="${t.id}">✏ Editar no montador</button>
+      </div>` : ""}
+  </div>`;
+}
+
+function renderLibrary() {
+  const lib = $("#libBody");
+  const term = libSearch.trim().toLowerCase();
+  const match = (t) => !term || t.name.toLowerCase().includes(term) || (t.trainer?.label || "").toLowerCase().includes(term);
+  const groups = [...state.folders.map((f) => ({ id: f.id, name: f.name, open: f.open !== false })),
+    { id: null, name: "Sem pasta", open: !state.closedNoFolder }];
+  $("#libCount").textContent = `${state.folders.length} pasta(s) · ${state.teams.length} time(s)`;
+  lib.innerHTML = groups.map((g) => {
+    const teams = state.teams.filter((t) => (t.folderId || null) === g.id && match(t));
+    if (g.id === null && !teams.length && term) return "";
+    const isOpen = g.open || !!term;
+    return `<section class="lib-folder ${isOpen ? "open" : ""}" data-fid="${g.id ?? ""}">
+      <header class="lib-folder-head">
+        <button class="lib-fold" data-fold="${g.id ?? ""}">${isOpen ? "▾" : "▸"}</button>
+        <h3 data-fold="${g.id ?? ""}">📁 ${esc(g.name)} <span class="muted">${teams.length} time(s)</span></h3>
+        <div class="lib-folder-btns">
+          <button class="btn small ghost" data-newin="${g.id ?? ""}">＋ Time</button>
+          ${g.id ? `<button class="icon-btn" data-rename="${g.id}" title="Renomear">✏</button>
+          <button class="icon-btn" data-delfolder="${g.id}" title="Excluir pasta">🗑</button>` : ""}
+        </div>
+      </header>
+      ${isOpen ? `<div class="lib-grid">${teams.length ? teams.map(libTeamHTML).join("") : `<p class="muted drop-hint">Pasta vazia — arraste times para cá ou clique em ＋ Time.</p>`}</div>` : ""}
+    </section>`;
+  }).join("") || `<p class="muted">Nada encontrado.</p>`;
+
+  lib.querySelectorAll("[data-fold]").forEach((b) => b.onclick = () => toggleFolder(b.dataset.fold || null));
+  lib.querySelectorAll("[data-toggle]").forEach((h) => h.onclick = () => {
+    const id = h.dataset.toggle; expanded.has(id) ? expanded.delete(id) : expanded.add(id); renderLibrary();
+  });
+  lib.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => { state.activeId = b.dataset.edit; selectedSlot = 0; save(); setView("builder"); });
+  lib.querySelectorAll("[data-newin]").forEach((b) => b.onclick = () => {
+    newTeam({ folderId: b.dataset.newin || null }); setView("builder");
+  });
+  lib.querySelectorAll("[data-rename]").forEach((b) => b.onclick = () => {
+    const f = state.folders.find((x) => x.id === b.dataset.rename);
+    const n = prompt("Novo nome da pasta:", f.name);
+    if (n && n.trim()) { f.name = n.trim(); save(); renderLibrary(); renderTeamList(); }
+  });
+  lib.querySelectorAll("[data-delfolder]").forEach((b) => b.onclick = () => {
+    const f = state.folders.find((x) => x.id === b.dataset.delfolder);
+    if (!confirm(`Excluir a pasta "${f.name}"? Os times dela vão para "Sem pasta" (nenhum time é apagado).`)) return;
+    state.teams.forEach((t) => { if (t.folderId === f.id) t.folderId = null; });
+    state.folders = state.folders.filter((x) => x !== f);
+    save(); renderLibrary(); renderTeamList();
+  });
+  bindFolderSelects(lib);
+
+  // arrastar e soltar
+  lib.querySelectorAll(".lib-team").forEach((el) => el.addEventListener("dragstart", (e) => {
+    e.dataTransfer.setData("text/plain", el.dataset.id); el.classList.add("dragging");
+  }));
+  lib.querySelectorAll(".lib-folder").forEach((sec) => {
+    sec.addEventListener("dragover", (e) => { e.preventDefault(); sec.classList.add("drop"); });
+    sec.addEventListener("dragleave", () => sec.classList.remove("drop"));
+    sec.addEventListener("drop", (e) => {
+      e.preventDefault(); sec.classList.remove("drop");
+      const t = state.teams.find((x) => x.id === e.dataTransfer.getData("text/plain"));
+      if (!t) return;
+      t.folderId = sec.dataset.fid || null; save(); renderLibrary(); renderTeamList();
+      toast(`"${t.name}" → ${folderName(t.folderId)}`);
+    });
+  });
+}
+
 /* ---------- Init ---------- */
 function renderAll() { renderTeamList(); renderEditor(); }
 
 $("#btnNewTeam").onclick = () => newTeam();
+document.querySelectorAll(".view-tab").forEach((b) => b.onclick = () => setView(b.dataset.view));
+$("#btnNewFolder").onclick = () => { if (createFolder()) renderLibrary(); renderTeamList(); };
+$("#btnLibNewTeam").onclick = () => { newTeam(); setView("builder"); };
+$("#libSearch").addEventListener("input", (e) => { libSearch = e.target.value; renderLibrary(); });
+$("#btnExpandAll").onclick = () => {
+  const all = state.teams.every((t) => expanded.has(t.id));
+  state.teams.forEach((t) => all ? expanded.delete(t.id) : expanded.add(t.id));
+  renderLibrary();
+};
 $("#btnPresets").onclick = openPresets;
 $("#modalClose").onclick = closeModal;
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });

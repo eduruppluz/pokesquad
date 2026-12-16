@@ -43,6 +43,10 @@
 
   <header class="topbar">
     <div class="logo"><span class="ball"></span> Poké<b>Squad</b></div>
+    <nav class="view-tabs">
+      <button class="view-tab active" data-view="builder">🛠 Montador</button>
+      <button class="view-tab" data-view="library">📁 Meus Times</button>
+    </nav>
     <div class="top-actions">
       <button class="btn ghost" id="btnPresets">⭐ Times famosos</button>
       <button class="btn ghost" id="btnExport">⬇ Exportar</button>
@@ -50,7 +54,7 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main class="layout" id="builderView">
     <!-- Times salvos -->
     <aside class="panel teams-panel">
       <div class="panel-head">
@@ -71,6 +75,23 @@
       <div id="dexGrid" class="dex-grid"><p class="muted">Carregando Pokédex...</p></div>
     </aside>
   </main>
+
+  <!-- Página Meus Times -->
+  <section class="library" id="library" hidden>
+    <div class="panel lib-top">
+      <div>
+        <h2>📁 Meus Times</h2>
+        <span class="muted" id="libCount"></span>
+      </div>
+      <div class="lib-top-actions">
+        <input class="input" id="libSearch" placeholder="Buscar time ou treinador..." />
+        <button class="btn small ghost" id="btnExpandAll">↕ Abrir/fechar todos</button>
+        <button class="btn small ghost" id="btnNewFolder">＋ Nova pasta</button>
+        <button class="btn small" id="btnLibNewTeam">＋ Novo time</button>
+      </div>
+    </div>
+    <div id="libBody"></div>
+  </section>
 
   <!-- Modal -->
   <div class="modal" id="modal" hidden>
